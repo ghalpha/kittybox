@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cat TV</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --border: rgba(255,255,255,0.08);
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(56,189,248,0.15), transparent 30%),
+        linear-gradient(180deg, #020617 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 18px;
+    }
+
+    .title {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+    }
+
+    .card {
+      background: rgba(17,24,39,0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      margin: 0 0 14px 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-1 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .graph-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .stat-box {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .stat-box.normal {
+      border-color: rgba(34,197,94,0.25);
+    }
+
+    .stat-box.warning {
+      border-color: rgba(245,158,11,0.45);
+      background: rgba(245,158,11,0.06);
+    }
+
+    .stat-box.critical {
+      border-color: rgba(239,68,68,0.5);
+      background: rgba(239,68,68,0.08);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .stat-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .graph-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .graph-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 140px;
+      display: block;
+      background: rgba(2,6,23,0.35);
+      border-radius: 10px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      min-height: 56px;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #2563eb);
+      border-color: transparent;
+      color: white;
+    }
+
+    .btn-warn {
+      background: linear-gradient(135deg, var(--yellow), #d97706);
+      border-color: transparent;
+      color: white;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--red), #b91c1c);
+      border-color: transparent;
+      color: white;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .status {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+    }
+
+    .now-playing {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: #e5e7eb;
+      word-break: break-word;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 12px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .danger-note {
+      font-size: 0.9rem;
+      color: #fca5a5;
+      margin-top: 10px;
+    }
+
+    details {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.03);
+      padding: 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+      outline: none;
+    }
+
+    .picker-wrap {
+      margin-top: 12px;
+      display: grid;
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .grid,
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .title {
+        font-size: 1.7rem;
+      }
+
+      canvas {
+        height: 120px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1 class="title">Cat TV</h1>
+      <div class="subtitle">Remote playback and device control</div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Playback</h2>
+      <div class="grid">
+        <button class="btn-primary" onclick="callApi('/play_random', 'Started random playback')">Play Random</button>
+        <button onclick="callApi('/pause', 'Toggled pause')">Pause / Resume</button>
+        <button onclick="callApi('/previous', 'Playing previous item')">Previous</button>
+        <button onclick="callApi('/next', 'Playing next item')">Next</button>
+        <button class="btn-danger" onclick="stopPlayback()">Stop</button>
+      </div>
+
+      <details>
+        <summary>Choose Specific Video</summary>
+        <div class="picker-wrap">
+          <select id="mediaSelect">
+            <option value="">Loading videos...</option>
+          </select>
+          <button onclick="playSelectedVideo()">Play Selected Video</button>
+        </div>
+      </details>
+
+      <div class="now-playing" id="nowPlaying">Nothing playing.</div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Audio</h2>
+      <label for="volume" class="small">Volume: <span id="volumeValue">25</span>%</label>
+      <input id="volume" type="range" min="0" max="100" value="25" oninput="queueVolumeChange()" />
+      <div class="grid" style="margin-top: 12px;">
+        <button onclick="callApi('/mute', 'Toggled mute')">Mute / Unmute</button>
+        <button onclick="quickVolume(0)">Volume 0%</button>
+        <button onclick="quickVolume(25)">Volume 25%</button>
+        <button onclick="quickVolume(50)">Volume 50%</button>
+        <button onclick="quickVolume(100)">Volume 100%</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">System Statistics</h2>
+
+      <div class="stats-grid">
+        <div class="stat-box normal" id="cpuBox">
+          <div class="stat-label">CPU</div>
+          <div class="stat-value" id="cpuPercent">--</div>
+          <div class="stat-sub" id="cpuSub">Usage</div>
+        </div>
+
+        <div class="stat-box normal" id="tempBox">
+          <div class="stat-label">CPU Temperature</div>
+          <div class="stat-value" id="cpuTemp">--</div>
+          <div class="stat-sub" id="tempSub">Thermal status</div>
+        </div>
+
+        <div class="stat-box normal" id="memoryBox">
+          <div class="stat-label">Memory</div>
+          <div class="stat-value" id="memoryUsed">--</div>
+          <div class="stat-sub" id="memorySub">Used</div>
+        </div>
+
+        <div class="stat-box normal" id="storageBox">
+          <div class="stat-label">Storage</div>
+          <div class="stat-value" id="storageUsed">--</div>
+          <div class="stat-sub" id="storageSub">Used</div>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <div>Uptime: <span id="uptime">--</span></div>
+        <div>Throttle Flags: <span id="throttleFlags">--</span></div>
+      </div>
+
+      <div class="graph-grid">
+        <div class="graph-card">
+          <div class="graph-title">CPU History</div>
+          <canvas id="cpuGraph" width="800" height="140"></canvas>
+        </div>
+        <div class="graph-card">
+          <div class="graph-title">Temperature History</div>
+          <canvas id="tempGraph" width="800" height="140"></canvas>
+        </div>
+        <div class="graph-card">
+          <div class="graph-title">Memory History</div>
+          <canvas id="memoryGraph" width="800" height="140"></canvas>
+        </div>
+        <div class="graph-card">
+          <div class="graph-title">Storage History</div>
+          <canvas id="storageGraph" width="800" height="140"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">System</h2>
+      <div class="grid-1">
+        <button class="btn-warn" onclick="confirmReboot()">Reboot Pi</button>
+        <button class="btn-danger" onclick="confirmShutdown()">Shutdown Pi</button>
+      </div>
+      <div class="danger-note">
+        Warning: these actions immediately reboot or shut down the Raspberry Pi.
+      </div>
+    </div>
+
+    <div class="status" id="status">Ready.</div>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const volumeEl = document.getElementById('volume');
+    const volumeValueEl = document.getElementById('volumeValue');
+    const nowPlayingEl = document.getElementById('nowPlaying');
+    const mediaSelectEl = document.getElementById('mediaSelect');
+
+    const history = {
+      cpu: [],
+      temp: [],
+      memory: [],
+      storage: []
+    };
+
+    const HISTORY_LIMIT = 30;
+    let volumeTimer = null;
+
+    function setStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.style.color = isError ? '#fca5a5' : '#cbd5e1';
+    }
+
+    function updateVolumeLabel() {
+      volumeValueEl.textContent = volumeEl.value;
+    }
+
+    function setBoxLevel(id, level) {
+      const el = document.getElementById(id);
+      el.classList.remove('normal', 'warning', 'critical');
+      el.classList.add(level);
+    }
+
+    function levelFromPercent(value) {
+      if (value === null || value === undefined) return 'normal';
+      if (value >= 90) return 'critical';
+      if (value >= 80) return 'warning';
+      return 'normal';
+    }
+
+    async function callApi(url, successMessage = 'Done') {
+      try {
+        setStatus('Working...');
+        const response = await fetch(url, { method: 'POST' });
+        const text = await response.text();
+
+        if (!response.ok) {
+          throw new Error(text || `HTTP ${response.status}`);
+        }
+
+        setStatus(successMessage);
+        await refreshStatus();
+        await refreshSystemStats();
+      } catch (err) {
+        setStatus(`Error: ${err.message}`, true);
+      }
+    }
+
+    async function loadMediaList() {
+      try {
+        const response = await fetch('/media_list');
+        const items = await response.json();
+
+        mediaSelectEl.innerHTML = '';
+
+        if (!items.length) {
+          mediaSelectEl.innerHTML = '<option value="">No videos found</option>';
+          return;
+        }
+
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Select a video';
+        mediaSelectEl.appendChild(placeholder);
+
+        for (const item of items) {
+          const option = document.createElement('option');
+          option.value = item.path;
+          option.textContent = item.name;
+          mediaSelectEl.appendChild(option);
+        }
+      } catch (err) {
+        mediaSelectEl.innerHTML = '<option value="">Failed to load videos</option>';
+      }
+    }
+
+    async function playSelectedVideo() {
+      const path = mediaSelectEl.value;
+      if (!path) {
+        setStatus('Please select a video first.', true);
+        return;
+      }
+
+      try {
+        setStatus('Starting selected video...');
+        const response = await fetch('/play_specific', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path })
+        });
+
+        const text = await response.text();
+
+        if (!response.ok) {
+          throw new Error(text || `HTTP ${response.status}`);
+        }
+
+        setStatus(text || 'Playing selected video');
+        await refreshStatus();
+      } catch (err) {
+        setStatus(`Error: ${err.message}`, true);
+      }
+    }
+
+    function queueVolumeChange() {
+      updateVolumeLabel();
+
+      if (volumeTimer) {
+        clearTimeout(volumeTimer);
+      }
+
+      volumeTimer = setTimeout(() => {
+        setVolume();
+      }, 250);
+    }
+
+    async function setVolume() {
+      const value = Number(volumeEl.value);
+
+      try {
+        const response = await fetch('/volume', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ volume: value })
+        });
+
+        const text = await response.text();
+
+        if (!response.ok) {
+          throw new Error(text || `HTTP ${response.status}`);
+        }
+
+        setStatus(text || `Volume set to ${value}%`);
+      } catch (err) {
+        setStatus(`Error: ${err.message}`, true);
+      }
+    }
+
+    function quickVolume(value) {
+      volumeEl.value = value;
+      updateVolumeLabel();
+
+      if (volumeTimer) {
+        clearTimeout(volumeTimer);
+      }
+
+      setVolume();
+    }
+
+    function stopPlayback() {
+      if (confirm('Stop playback?')) {
+        callApi('/stop', 'Playback stopped');
+      }
+    }
+
+    function confirmReboot() {
+      if (confirm('Reboot the Raspberry Pi now?')) {
+        callApi('/reboot', 'Reboot command sent');
+      }
+    }
+
+    function confirmShutdown() {
+      if (confirm('Shut down the Raspberry Pi now?')) {
+        callApi('/shutdown', 'Shutdown command sent');
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const response = await fetch('/status');
+        const data = await response.json();
+
+        volumeEl.value = data.volume ?? 25;
+        updateVolumeLabel();
+
+        if (!data.running || data.idle) {
+          nowPlayingEl.textContent = 'Nothing playing.';
+          return;
+        }
+
+        const pausedText = data.paused ? 'Paused' : 'Playing';
+        const mutedText = data.muted ? 'Muted' : 'Audio On';
+        const name = data.filename || 'Unknown media';
+
+        nowPlayingEl.textContent = `${pausedText}: ${name} | Volume ${data.volume}% | ${mutedText}`;
+      } catch (err) {
+        nowPlayingEl.textContent = 'Status unavailable.';
+      }
+    }
+
+    function pushHistory(key, value) {
+      if (value === null || value === undefined || Number.isNaN(value)) return;
+      history[key].push(value);
+      if (history[key].length > HISTORY_LIMIT) {
+        history[key].shift();
+      }
+    }
+
+    function drawGraph(canvasId, values, maxValue, warnAt = null, critAt = null) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width;
+      const height = canvas.height;
+      const pad = 10;
+
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        const y = pad + ((height - pad * 2) * i / 4);
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(width - pad, y);
+        ctx.stroke();
+      }
+
+      if (warnAt !== null) {
+        const yWarn = height - pad - ((warnAt / maxValue) * (height - pad * 2));
+        ctx.strokeStyle = 'rgba(245,158,11,0.45)';
+        ctx.beginPath();
+        ctx.moveTo(pad, yWarn);
+        ctx.lineTo(width - pad, yWarn);
+        ctx.stroke();
+      }
+
+      if (critAt !== null) {
+        const yCrit = height - pad - ((critAt / maxValue) * (height - pad * 2));
+        ctx.strokeStyle = 'rgba(239,68,68,0.45)';
+        ctx.beginPath();
+        ctx.moveTo(pad, yCrit);
+        ctx.lineTo(width - pad, yCrit);
+        ctx.stroke();
+      }
+
+      if (!values.length) return;
+
+      ctx.beginPath();
+      values.forEach((value, index) => {
+        const x = pad + (index * ((width - pad * 2) / Math.max(values.length - 1, 1)));
+        const y = height - pad - ((Math.min(value, maxValue) / maxValue) * (height - pad * 2));
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.lineTo(width - pad, height - pad);
+      ctx.lineTo(pad, height - pad);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56,189,248,0.14)';
+      ctx.fill();
+    }
+
+    function renderGraphs() {
+      drawGraph('cpuGraph', history.cpu, 100, 80, 90);
+      drawGraph('tempGraph', history.temp, 200, 176, 185);
+      drawGraph('memoryGraph', history.memory, 100, 80, 90);
+      drawGraph('storageGraph', history.storage, 100, 80, 90);
+    }
+
+    async function refreshSystemStats() {
+      try {
+        const response = await fetch('/system_stats');
+        const data = await response.json();
+
+        const cpuPercent = data.cpu_percent ?? null;
+        const cpuTempF = data.cpu_temp_f ?? null;
+        const memoryPercent = data.memory?.percent_used ?? null;
+        const storagePercent = data.storage?.percent_used ?? null;
+
+        document.getElementById('cpuPercent').textContent =
+          cpuPercent !== null ? `${cpuPercent}%` : '--';
+        document.getElementById('cpuSub').textContent = 'Current usage';
+        setBoxLevel('cpuBox', levelFromPercent(cpuPercent));
+
+        document.getElementById('cpuTemp').textContent =
+          cpuTempF !== null ? `${cpuTempF} Deg F` : '--';
+        document.getElementById('tempSub').textContent =
+          data.temp_status?.label || 'Thermal status';
+
+        let tempLevel = 'normal';
+        if (data.temp_status?.level === 'warning') tempLevel = 'warning';
+        if (data.temp_status?.level === 'critical') tempLevel = 'critical';
+
+        if (data.throttled?.currently_throttled) {
+          tempLevel = 'critical';
+          document.getElementById('tempSub').textContent = 'Currently throttled';
+        } else if (data.throttled?.throttling_has_occurred && tempLevel === 'normal') {
+          tempLevel = 'warning';
+          document.getElementById('tempSub').textContent = 'Throttle event recorded';
+        }
+
+        setBoxLevel('tempBox', tempLevel);
+
+        if (data.memory) {
+          document.getElementById('memoryUsed').textContent =
+            `${data.memory.used_mb} / ${data.memory.total_mb} MB`;
+          document.getElementById('memorySub').textContent =
+            `${data.memory.percent_used}% used`;
+          setBoxLevel('memoryBox', levelFromPercent(data.memory.percent_used));
+        } else {
+          document.getElementById('memoryUsed').textContent = '--';
+          document.getElementById('memorySub').textContent = 'Used';
+          setBoxLevel('memoryBox', 'normal');
+        }
+
+        if (data.storage) {
+          document.getElementById('storageUsed').textContent =
+            `${data.storage.used_gb} / ${data.storage.total_gb} GB`;
+          document.getElementById('storageSub').textContent =
+            `${data.storage.percent_used}% used`;
+          setBoxLevel('storageBox', levelFromPercent(data.storage.percent_used));
+        } else {
+          document.getElementById('storageUsed').textContent = '--';
+          document.getElementById('storageSub').textContent = 'Used';
+          setBoxLevel('storageBox', 'normal');
+        }
+
+        document.getElementById('uptime').textContent = data.uptime || '--';
+
+        if (data.throttled) {
+          const flags = [];
+          if (data.throttled.currently_throttled) flags.push('Throttled now');
+          if (data.throttled.soft_temp_limit_now) flags.push('Soft temp limit now');
+          if (data.throttled.under_voltage_now) flags.push('Under-voltage now');
+          if (data.throttled.throttling_has_occurred) flags.push('Throttle event');
+          if (data.throttled.under_voltage_has_occurred) flags.push('Under-voltage event');
+
+          document.getElementById('throttleFlags').textContent =
+            flags.length ? `${flags.join(', ')} (${data.throttled.raw})` : `None (${data.throttled.raw})`;
+        } else {
+          document.getElementById('throttleFlags').textContent = '--';
+        }
+
+        pushHistory('cpu', cpuPercent);
+        pushHistory('temp', cpuTempF);
+        pushHistory('memory', memoryPercent);
+        pushHistory('storage', storagePercent);
+        renderGraphs();
+
+      } catch (err) {
+        document.getElementById('cpuPercent').textContent = '--';
+        document.getElementById('cpuTemp').textContent = '--';
+        document.getElementById('memoryUsed').textContent = '--';
+        document.getElementById('storageUsed').textContent = '--';
+        document.getElementById('uptime').textContent = '--';
+        document.getElementById('throttleFlags').textContent = '--';
+      }
+    }
+
+    updateVolumeLabel();
+    refreshStatus();
+    refreshSystemStats();
+    loadMediaList();
+
+    setInterval(refreshStatus, 10000);
+    setInterval(refreshSystemStats, 30000);
+  </script>
+</body>
+</html>
